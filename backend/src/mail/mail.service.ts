@@ -1,9 +1,19 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import * as sgMail from '@sendgrid/mail';
 
 @Injectable()
 export class MailService {
+  private readonly logger = new Logger(MailService.name);
+
+  /** En desarrollo sin SendGrid, muestra el código en la terminal en vez de enviarlo. */
+  private showCodeInTerminal(email: string, code: string): boolean {
+    if (process.env.NODE_ENV !== 'development' || process.env.SENDGRID_API_KEY) return false;
+    this.logger.warn(`Correo no enviado (modo local). Código para ${email}: ${code}`);
+    return true;
+  }
+
   async sendVerificationEmail(email: string, code: string) {
+    if (this.showCodeInTerminal(email, code)) return;
     if (!process.env.SENDGRID_API_KEY) {
       throw new Error('SENDGRID_API_KEY no está definido');
     }
@@ -86,6 +96,7 @@ export class MailService {
   }
 
   async sendPasswordReset(email: string, code: string) {
+    if (this.showCodeInTerminal(email, code)) return;
     if (!process.env.SENDGRID_API_KEY) {
       throw new Error('SENDGRID_API_KEY no está definido');
     }

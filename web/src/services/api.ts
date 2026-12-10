@@ -178,8 +178,10 @@ export const apiService = {
       return data
     },
 
-    getQRCode: (id: string): string => {
-      return `${API_CONFIG.BASE_URL}/patients/${id}/qr`
+    // Pide la imagen con la sesión iniciada y devuelve una URL local para mostrarla
+    getQRCode: async (id: string): Promise<string> => {
+      const { data } = await api.get(`/patients/${id}/qr`, { responseType: "blob" })
+      return URL.createObjectURL(data)
     },
 
     getName: async (id: string): Promise<string> => {

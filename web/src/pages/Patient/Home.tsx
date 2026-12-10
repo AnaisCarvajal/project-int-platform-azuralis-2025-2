@@ -33,7 +33,7 @@ export function HomePatient({ onTabChange }: HomePatientProps) {
         
         if (foundPatient) {
           setPatient(foundPatient);
-          setQrImageUrl(apiService.patients.getQRCode(foundPatient.id));
+          setQrImageUrl(await apiService.patients.getQRCode(foundPatient.id));
         }
       } catch (error) {
         console.error('Error al obtener paciente:', error);
@@ -56,7 +56,7 @@ export function HomePatient({ onTabChange }: HomePatientProps) {
       
       if (foundPatient) {
         setPatient(foundPatient);
-        setQrImageUrl(apiService.patients.getQRCode(foundPatient.id));
+        setQrImageUrl(await apiService.patients.getQRCode(foundPatient.id));
       }
     } catch (error) {
       console.error('Error al recargar paciente:', error);
@@ -85,10 +85,8 @@ export function HomePatient({ onTabChange }: HomePatientProps) {
       }
     } else {
       // Fallback: copy to clipboard
-      if (qrImageUrl) {
-        navigator.clipboard.writeText(qrImageUrl);
-        alert('URL del QR copiado al portapapeles');
-      }
+      navigator.clipboard.writeText(window.location.href);
+      alert('Enlace copiado al portapapeles');
     }
   };
 

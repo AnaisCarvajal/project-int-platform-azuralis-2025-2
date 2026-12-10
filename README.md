@@ -22,7 +22,8 @@ El proyecto consta de tres componentes principales:
 
 ### Prerrequisitos
 
-- Node.js 18+
+- Node.js 20+
+- Docker (para la base de datos local)
 
 ### Configuración
 
@@ -37,7 +38,7 @@ El proyecto consta de tres componentes principales:
    cd backend
    npm install
    cp .env.example .env
-   # Editar .env con las credenciales de Supabase
+   # Completar JWT_SECRET en .env (el archivo explica cómo generarla)
    ```
 
 3. Configurar frontend web:
@@ -45,7 +46,6 @@ El proyecto consta de tres componentes principales:
    cd ../web
    npm install
    cp .env.example .env.local
-   # Editar .env.local con la URL del backend
    ```
 
 ### Ejecución
@@ -53,8 +53,10 @@ El proyecto consta de tres componentes principales:
 1. Backend:
    ```bash
    cd backend
-   npm run prod
+   docker compose up -d db
+   npm run dev
    ```
+   Los códigos de verificación aparecen en esta terminal y los archivos se guardan en `backend/uploads`.
 
 2. Frontend:
    ```bash
