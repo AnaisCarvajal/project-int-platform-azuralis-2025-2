@@ -23,7 +23,10 @@ export class PatientDocumentsController {
   constructor(private readonly docsService: PatientDocumentsService) {}
 
   @Post()
-  @UseInterceptors(FileInterceptor('file'))
+  @Throttle({ default: { limit: 20, ttl: 3_600_000 } }) // 20 por hora
+  @UseInterceptors(
+    FileInterceptor('file', { limits: { fileSize: 50 * 1024 * 1024 } }), // 50 MB
+  )
   async create(
     @UploadedFile() file: Express.Multer.File,
     @Body() docData: Partial<PatientDocument>,
@@ -61,7 +64,7 @@ export class PatientDocumentsController {
 
   @Post('presign')
   @UseGuards(JwtAuthGuard)
-  @Throttle({ uploads: { limit: 20, ttl: 3600 } })
+  @Throttle({ default: { limit: 20, ttl: 3_600_000 } }) // 20 por hora
   async generatePresignedUrl(
     @Request() req: any,
     @Body() body: { filename: string; fileSize: number; contentType: string },

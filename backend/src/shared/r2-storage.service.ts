@@ -1,6 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { S3Client, PutObjectCommand, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { existsSync } from 'fs';
+import { mkdir, rm, writeFile } from 'fs/promises';
+import { dirname } from 'path';
+import { isLocalStorage, localBaseUrl, localPath, signLocalUrl } from './local-files';
 
 @Injectable()
 export class R2StorageService {
@@ -8,10 +12,16 @@ export class R2StorageService {
   private readonly s3Client: S3Client;
   private readonly bucketName: string;
   private readonly accountId: string;
+  private readonly local = isLocalStorage();
 
   constructor() {
     this.bucketName = process.env.R2_BUCKET_NAME || '';
     this.accountId = process.env.R2_ACCOUNT_ID || '';
+
+    if (this.local) {
+      this.logger.log('Sin Cloudflare R2: los archivos se guardan en backend/uploads');
+      return;
+    }
 
     if (!this.bucketName || !this.accountId) {
       throw new Error('R2_BUCKET_NAME and R2_ACCOUNT_ID must be set in environment variables');
@@ -55,6 +65,13 @@ export class R2StorageService {
       // En R2, el "container" es solo un prefijo del key
       const key = `${containerName}/${blobName}`;
 
+      if (this.local) {
+        const path = localPath(key);
+        await mkdir(dirname(path), { recursive: true });
+        await writeFile(path, fileBuffer);
+        return `${localBaseUrl()}/${key}`;
+      }
+
       const command = new PutObjectCommand({
         Bucket: this.bucketName,
         Key: key,
@@ -84,6 +101,8 @@ export class R2StorageService {
     try {
       // Extraer el key desde la URL completa
       const key = this.extractKeyFromUrl(blobUrl);
+
+      if (this.local) return signLocalUrl(key, expiresInMinutes);
 
       const command = new GetObjectCommand({
         Bucket: this.bucketName,
@@ -115,6 +134,9 @@ export class R2StorageService {
     contentType: string,
     expiresInMinutes: number = 5,
   ): Promise<string> {
+    if (this.local) {
+      throw new Error('La subida directa a R2 no está disponible en local');
+    }
     try {
       const command = new PutObjectCommand({
         Bucket: this.bucketName,
@@ -143,6 +165,11 @@ export class R2StorageService {
   async deleteFile(containerName: string, blobName: string): Promise<void> {
     try {
       const key = `${containerName}/${blobName}`;
+
+      if (this.local) {
+        await rm(localPath(key), { force: true });
+        return;
+      }
 
       const command = new DeleteObjectCommand({
         Bucket: this.bucketName,
@@ -177,7 +204,7 @@ export class R2StorageService {
       const parts = pathname.split('/').filter(Boolean);
       
       // Si el primer elemento es el nombre del bucket, lo removemos
-      if (parts[0] === this.bucketName) {
+      if (parts[0] === (this.local ? 'local-files' : this.bucketName)) {
         parts.shift();
       }
 
@@ -200,7 +227,9 @@ export class R2StorageService {
   async fileExists(containerName: string, blobName: string): Promise<boolean> {
     try {
       const key = `${containerName}/${blobName}`;
-      
+
+      if (this.local) return existsSync(localPath(key));
+
       const command = new GetObjectCommand({
         Bucket: this.bucketName,
         Key: key,

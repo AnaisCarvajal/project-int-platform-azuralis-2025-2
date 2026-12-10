@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
+import { getJwtSecret } from './jwt-secret';
 import { PassportModule } from '@nestjs/passport';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
@@ -22,10 +24,14 @@ import { MailModule } from 'src/mail/mail.module';
     SharedModule,
     PassportModule,
     MailModule,
-    JwtModule.register({
-      secret: process.env.JWT_SECRET || 'tu-clave-secreta-super-segura',
-      signOptions: { expiresIn: parseInt(process.env.JWT_EXPIRES || '86400') }, //86400 seconds = 1 day 
-
+    JwtModule.registerAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        secret: getJwtSecret(config),
+        signOptions: {
+          expiresIn: parseInt(config.get<string>('JWT_EXPIRES') || '86400'), // 86400 segundos = 1 día
+        },
+      }),
     }),
   ],
   controllers: [AuthController, UsersController, UserProfileController],

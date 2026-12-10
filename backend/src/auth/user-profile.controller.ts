@@ -9,7 +9,7 @@ export class UserProfileController {
 
   @Post()
   @UseGuards(JwtAuthGuard)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 10 * 1024 * 1024 } })) // 10 MB
   async upload(@Param('userId') userId: string, @UploadedFile() file: Express.Multer.File, @Req() req: any) {
     if (req.user.sub.toLowerCase() !== userId.toLowerCase()) {
       throw new ForbiddenException('No puedes cambiar la foto de perfil de otro usuario');

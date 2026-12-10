@@ -1,10 +1,16 @@
-import { Body, Controller, Get, Param, Put, Post, UseGuards, Query } from '@nestjs/common';
+import { Body, Controller, ForbiddenException, Get, Param, Put, Post, Req, UseGuards, Query } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { UsersService } from './users.service';
 
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
+
+  private assertSelf(req: any, id: string) {
+    if (req.user.sub.toLowerCase() !== id.toLowerCase()) {
+      throw new ForbiddenException('No puedes editar a otro usuario');
+    }
+  }
 
   @Get('search')
   @UseGuards(JwtAuthGuard)
@@ -15,7 +21,8 @@ export class UsersController {
 
   @Put(':id')
   @UseGuards(JwtAuthGuard)
-  async update(@Param('id') id: string, @Body() updateData: any) {
+  async update(@Param('id') id: string, @Body() updateData: any, @Req() req: any) {
+    this.assertSelf(req, id);
     return this.usersService.update(id, updateData);
   }
 
@@ -29,8 +36,10 @@ export class UsersController {
   @UseGuards(JwtAuthGuard)
   async addSearchHistory(
     @Param('id') id: string,
-    @Body() body: { patientId: string; patientRut: string }
+    @Body() body: { patientId: string; patientRut: string },
+    @Req() req: any,
   ) {
+    this.assertSelf(req, id);
     return this.usersService.addSearchHistory(id, body.patientId, body.patientRut);
   }
 }

@@ -2,6 +2,7 @@ import { Injectable, ConflictException, UnauthorizedException, BadRequestExcepti
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { User } from '../auth/entities/user.entity';
+import { toSafeUser } from './safe-user';
 import * as bcrypt from 'bcrypt';
 import { JwtService } from '@nestjs/jwt';
 import { UserRole } from '../shared/enums/user-role.enum';
@@ -223,7 +224,7 @@ export class AuthService {
     }
 
     // Parsear campos JSON para enviar al frontend
-    const userData: any = { ...user };
+    const userData: any = toSafeUser(user);
     
     // Parsear scanHistory si existe (para doctores/enfermeras) y renombrarlo a searchHistory para el frontend
     if (user.scanHistory) {
@@ -256,9 +257,6 @@ export class AuthService {
         userData.patientIds = [];
       }
     }
-
-    // No devolver el password al frontend
-    delete userData.password;
 
     this.logger.debug(`User profile retrieved for ID: ${id}`);
     return userData;

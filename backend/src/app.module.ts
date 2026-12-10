@@ -3,26 +3,18 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthModule } from './auth/auth.module';
 import { PatientsModule } from './patients/patients.module';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { APP_GUARD } from '@nestjs/core';
+import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
+import { ClientIpThrottlerGuard } from './shared/client-ip-throttler.guard';
 
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
 
-    ThrottlerModule.forRoot([
-      {
-        name: 'default',
-        ttl: 60,
-        limit: 3,
-      },
-      {
-        name: 'uploads',
-        ttl: 3600, // 1 hora
-        limit: 20, // 20 uploads por hora
-      },
-    ]),
+    // ttl en milisegundos: 100 solicitudes por minuto por cliente
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100 }]),
 
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
@@ -78,7 +70,11 @@ import { APP_GUARD } from '@nestjs/core';
   providers: [
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard,
+      useClass: ClientIpThrottlerGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard, // todo pide sesión, salvo lo marcado con @Public()
     },
   ],
 })
